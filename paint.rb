@@ -11,6 +11,8 @@ class GameWindow < Gosu::Window
         end
     end
 
+    # param 'input': int
+    # returns: void
     def determine_colour(input)
         case input
         when 0
@@ -20,19 +22,25 @@ class GameWindow < Gosu::Window
         end
     end
 
+    # param 'id': int
+    # returns: void
     def button_down(id)
         if Gosu::MS_LEFT
             @mouse_down = true
-            #calc_pixel(mouse_x, mouse_y)
         end
     end
 
+    # param 'id': int
+    # returns: void
     def button_up(id)
         if Gosu::MS_LEFT
             @mouse_down = false
         end
     end
 
+    # param 'x': float
+    # param 'y': float
+    # returns: void
     def calc_pixel(x, y)
         x += 1
         y += 1
@@ -50,6 +58,8 @@ class GameWindow < Gosu::Window
         end
     end
 
+    # override
+    # returns: void
     def draw
         index = 0
         position = [0,0]
@@ -71,6 +81,8 @@ class GameWindow < Gosu::Window
         end
     end
 
+    # override
+    # returns: void
     def update
         if @mouse_down
             calc_pixel(mouse_x, mouse_y)
