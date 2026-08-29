@@ -26,6 +26,6 @@ extern "C" EXPORT void set_pixels(
 {
     for (int i = 0; i < count; i++)
     {
-        canvas[indices[i]] = 0xFFFF0000;
+        canvas[indices[i]] = 0xFF0000FF;
     }
 }
