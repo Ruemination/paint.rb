@@ -1,82 +1,105 @@
-require 'gosu'
+﻿require 'gosu'
+require 'fiddle'
+
+lib = Fiddle.dlopen(File.expand_path("paint.dll", __dir__));
+
+$set_pixels = Fiddle::Function.new(
+    lib['set_pixels'],
+    [
+        Fiddle::TYPE_VOIDP,
+        Fiddle::TYPE_VOIDP,
+        Fiddle::TYPE_INT
+    ],
+    Fiddle::TYPE_VOID
+);
+
+$create_canvas = Fiddle::Function.new(
+    lib['create_canvas'],
+    [
+        Fiddle::TYPE_INT,
+        Fiddle::TYPE_INT
+    ],
+    Fiddle::TYPE_VOIDP
+);
+
+$destroy_canvas = Fiddle::Function.new(
+    lib['destroy_canvas'],
+    [Fiddle::TYPE_VOIDP],
+    Fiddle::TYPE_VOID
+);
 
 class GameWindow < Gosu::Window
     def initialize
-        @mouse_down = false
-        @size = [200, 200]
-        super(@size[0], @size[1], fullscreen: false)
-        @canvas = []
-        (@size[0]*@size[1]).times do
-            @canvas.append(0)
-        end
-    end
+        @mouse_down = false;
+        @size = [1000, 1000];
 
-    def determine_colour(input)
-        case input
-        when 0
-            return Gosu::Color::WHITE
-        when 1
-            return Gosu::Color::RED
-        end
+        super(@size[0], @size[1], fullscreen: false);
+
+        @pixel_count = @size[0] * @size[1];
+
+        @canvas = $create_canvas.call(
+            @size[0],
+            @size[1]
+        );
+
+        @canvas_ptr = Fiddle::Pointer.new(@canvas);
     end
 
     def button_down(id)
-        if Gosu::MS_LEFT
-            @mouse_down = true
-            #calc_pixel(mouse_x, mouse_y)
-        end
+        @mouse_down = true if id == Gosu::MS_LEFT;
     end
 
     def button_up(id)
-        if Gosu::MS_LEFT
-            @mouse_down = false
-        end
-    end
-
-    def calc_pixel(x, y)
-        x += 1
-        y += 1
-        z = ((y-1)*@size[0]) + x - 1
-        (-4..4).each do |n|
-            @canvas[z+(@size[0]*n)] = 1
-            @canvas[z-1+(@size[0]*n)] = 1
-            @canvas[z-2+(@size[0]*n)] = 1
-            @canvas[z-3+(@size[0]*n)] = 1
-            @canvas[z-4+(@size[0]*n)] = 1
-            @canvas[z+1+(@size[0]*n)] = 1
-            @canvas[z+2+(@size[0]*n)] = 1
-            @canvas[z+3+(@size[0]*n)] = 1
-            @canvas[z+4+(@size[0]*n)] = 1
-        end
-    end
-
-    def draw
-        index = 0
-        position = [0,0]
-        (1..@size[0]).each do |i|
-            (1..@size[1]).each do |j|
-                Gosu.draw_rect(
-                    position[0],
-                    position[1],
-                    1,
-                    1,
-                    determine_colour(@canvas[index]),
-                    1
-                )
-                position[0] += 1
-                index += 1
-            end
-            position[1] += 1
-            position[0] = 0
-        end
+        @mouse_down = false if id == Gosu::MS_LEFT;
     end
 
     def update
-        if @mouse_down
-            calc_pixel(mouse_x, mouse_y)
+        return unless @mouse_down;
+
+        indices = [];
+
+        (-4..4).each do |dy|
+            (-4..4).each do |dx|
+                x = mouse_x.to_i + dx;
+                y = mouse_y.to_i + dy;
+
+                next if x < 0 || x >= @size[0];
+                next if y < 0 || y >= @size[1];
+
+                indices << y * @size[0] + x;
+            end
         end
+
+        buffer = indices.pack("i*");
+
+        $set_pixels.call(
+            @canvas,
+            buffer,
+            indices.length
+        );
     end
+
+    def draw
+        blob = @canvas_ptr[
+            0,
+            @pixel_count * Fiddle::SIZEOF_INT
+        ];
+
+        image = Gosu::Image.from_blob(
+            @size[0],
+            @size[1],
+            blob
+        );
+
+        image.draw(0, 0, 0);
+    end
+
+    def close
+        $destroy_canvas.call(@canvas);
+        super;
+    end
+
 end
 
-window = GameWindow.new
-window.show
+window = GameWindow.new;
+window.show;
